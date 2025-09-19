@@ -2,15 +2,18 @@ import { Product, ProductsResponse, Category } from '../types/products';
 
 const BASE_URL = 'https://dummyjson.com';
 
-export async function getAllProducts(): Promise<ProductsResponse> {
-  const response = await fetch(`${BASE_URL}/products?limit=100`, {
+export async function getAllProducts(sortOrder?: 'asc' | 'desc', category?: ''): Promise<ProductsResponse> {
+  const sortQuery = sortOrder ? `&sortBy=price&order=${sortOrder}` : '';
+  if(category) {
+    return getProductsByCategory(category, sortQuery);
+  }
+  console.log(`${BASE_URL}/products?limit=100${sortQuery}`)
+  const response = await fetch(`${BASE_URL}/products?limit=100${sortQuery}`, {
     next: { revalidate: 3600 },
   });
-  
-  if (!response.ok) {
-    throw new Error('Failed to fetch products');
-  }
-  
+
+  if (!response.ok) throw new Error('Failed to fetch products');
+
   return response.json();
 }
 
@@ -38,8 +41,8 @@ export async function getProductCategories(): Promise<Category[]> {
   return response.json();
 }
 
-export async function getProductsByCategory(category: string): Promise<ProductsResponse> {
-  const response = await fetch(`${BASE_URL}/products/category/${category}?limit=10`, {
+export async function getProductsByCategory(category: string, sortQuery?: string): Promise<ProductsResponse> {
+  const response = await fetch(`${BASE_URL}/products/category/${category}?limit=10${sortQuery}`, {
     next: { revalidate: 3600 },
   });
   

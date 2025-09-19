@@ -1,5 +1,5 @@
 'use client'
-import { useState, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import ProductCard from '../components/ProductCard'
 import ProductFilters from '../components/ProductFilters'
 import { Product, Category } from '../types/products'
@@ -13,20 +13,20 @@ export default function ProductsClient({ initialProducts, categories }: Products
     const [selectedCategory, setSelectedCategory] = useState('')
     const [sortOrder, setSortOrder] = useState('')
 
-    const filteredAndSortedProducts = useMemo(() => {
-        let filtered = [...initialProducts]
+    const [products, setProducts] = useState<Product[]>(initialProducts);
+    useEffect(() => {
+        async function fetchProducts() {
+            const query = new URLSearchParams();
+            if (sortOrder) query.append('sortOrder', sortOrder);
+            if (selectedCategory) query.append('category', selectedCategory);
 
-        if (selectedCategory) {
-        filtered = filtered.filter(
-            p => p.category.toLowerCase() === selectedCategory.toLowerCase()
-        )
+            const res = await fetch(`/api/products?${query.toString()}`);
+            const data = await res.json();
+            setProducts(data.products);
         }
 
-        if (sortOrder === 'asc') filtered.sort((a, b) => a.price - b.price)
-        else if (sortOrder === 'desc') filtered.sort((a, b) => b.price - a.price)
-
-        return filtered
-    }, [initialProducts, selectedCategory, sortOrder])
+        fetchProducts();
+    }, [sortOrder, selectedCategory]);
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -49,9 +49,9 @@ export default function ProductsClient({ initialProducts, categories }: Products
                     onCategoryChange={setSelectedCategory}
                     onSortChange={setSortOrder}
                 />
-                {filteredAndSortedProducts.length > 0 ? (
+                {products.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {filteredAndSortedProducts.map((product: Product) => (
+                    {products.map((product: Product) => (
                         <ProductCard key={product.id} product={product} />
                     ))}
                     </div>
